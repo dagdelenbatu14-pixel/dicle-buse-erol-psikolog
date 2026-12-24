@@ -257,6 +257,16 @@ section { padding: clamp(80px, 14vw, 160px) 0; }
 .reveal { opacity: 0; transform: translateY(20px); transition: opacity .9s ease, transform .9s ease; }
 .reveal.in { opacity: 1; transform: none; }
 
+.consent { position: fixed; left: 16px; bottom: 16px; z-index: 40; width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 20px 22px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 40px rgba(27,35,31,.18); font-size: .86rem; line-height: 1.6; }
+.consent[hidden] { display: none; }
+.consent p { margin: 0 0 10px; }
+.consent summary { cursor: pointer; color: var(--terracotta-deep); }
+.consent details p { margin-top: 8px; }
+.consent__actions { display: flex; gap: 10px; margin-top: 14px; }
+.consent__actions button { flex: 1; min-height: 44px; font: inherit; font-weight: 500; color: var(--brown); background: transparent; border: 1px solid var(--brown); border-radius: 999px; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.consent__actions button:hover { background: var(--brown); color: var(--paper); }
+.foot__consent { padding: 0; font: inherit; color: var(--gold); background: none; border: 0; cursor: pointer; }
+
 @media (max-width: 900px) {
   .hero__grid { grid-template-columns: 1fr; gap: 56px; text-align: center; }
   .hero__sub, .hero__eyebrow { max-width: 100%; }
@@ -590,13 +600,66 @@ section { padding: clamp(80px, 14vw, 160px) 0; }
   <div class="wrap">
     <div class="foot__inner">
       <span>© 2026 Dicle Buse Erol · Psikolog · Bodrum</span>
-      <span>0544 453 5937 · <a href="mailto:eroldiclebuse@gmail.com">eroldiclebuse@gmail.com</a> · <a href="https://www.instagram.com/psikologdiclebuseerol/" target="_blank" rel="noopener">Instagram</a></span>
+      <span>0544 453 5937 · <a href="mailto:eroldiclebuse@gmail.com">eroldiclebuse@gmail.com</a> · <a href="https://www.instagram.com/psikologdiclebuseerol/" target="_blank" rel="noopener">Instagram</a> · <button class="foot__consent" type="button" id="consent-open">Çerez ayarları</button></span>
     </div>
     <p class="foot__disclaimer">Bu sitedeki bilgiler genel bilgilendirme amaçlıdır ve profesyonel psikolojik destek yerine geçmez. Acil durumlarda 112'yi arayın veya en yakın sağlık kuruluşuna başvurun. Son güncelleme: 24 Aralık 2026.</p>
   </div>
 </footer>
 
+<div class="consent" id="consent" role="region" aria-label="Çerez tercihi" tabindex="-1" hidden>
+  <p>Google reklamlarımızın işe yarayıp yaramadığını görmek için çerez kullanmak istiyoruz. Reddederseniz site aynı şekilde çalışır.</p>
+  <details>
+    <summary>Ayrıntılar</summary>
+    <p>Kabul ederseniz Google Ads etiketi yüklenir. Reklamdan gelip gelmediğiniz ve WhatsApp ya da telefon bağlantısına dokunup dokunmadığınız ölçülür. IP adresiniz ve tarayıcı bilginiz, sunucuları yurt dışında olabilen Google'a iletilir. Mesajlarınız, adınız ve telefon numaranız bu yolla gönderilmez; veriler size özel reklam göstermek için kullanılmaz.</p>
+    <p>Veri sorumlusu: Dicle Buse Erol. Sorularınız için: <a href="mailto:eroldiclebuse@gmail.com">eroldiclebuse@gmail.com</a>. Kararınızı sayfanın altındaki "Çerez ayarları"ndan değiştirebilirsiniz.</p>
+  </details>
+  <div class="consent__actions">
+    <button type="button" data-consent="no">Reddet</button>
+    <button type="button" data-consent="yes">Kabul et</button>
+  </div>
+</div>
+
 <script>
+// Google Ads ölçümü: onay verilmeden Google etiketi hiç yüklenmez.
+const ADS_ID = 'AW-18655045295';
+const ADS_LABELS = { 'https://wa.me/': 'j3TxCJTDitQdEK_Ntb9F', 'tel:': '07kQCJfDitQdEK_Ntb9F' };
+const consentBox = document.getElementById('consent');
+let adsLoaded = false;
+window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+function loadAds() {
+  if (adsLoaded) return;
+  adsLoaded = true;
+  gtag('consent', 'default', { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'denied', analytics_storage: 'denied' });
+  gtag('js', new Date());
+  gtag('config', ADS_ID, { allow_ad_personalization_signals: false });
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ADS_ID;
+  document.head.append(s);
+}
+function readConsent() { try { return localStorage.getItem('ads-consent'); } catch { return null; } }
+consentBox.addEventListener('click', (e) => {
+  const choice = e.target.dataset.consent;
+  if (!choice) return;
+  try { localStorage.setItem('ads-consent', choice); } catch {}
+  consentBox.hidden = true;
+  if (choice === 'yes') return loadAds();
+  document.cookie.split('; ').map(c => c.split('=')[0]).filter(n => n.startsWith('_gcl')).forEach(n => {
+    ['', '; domain=.' + location.hostname.replace(/^www\./, '')].forEach(d => { document.cookie = n + '=; max-age=0; path=/' + d; });
+  });
+  if (adsLoaded) location.reload();
+});
+document.getElementById('consent-open').addEventListener('click', () => { consentBox.hidden = false; consentBox.focus(); });
+document.addEventListener('click', (e) => {
+  const href = e.target.closest('a')?.getAttribute('href') || '';
+  const key = Object.keys(ADS_LABELS).find(k => href.startsWith(k));
+  if (adsLoaded && key) gtag('event', 'conversion', { send_to: ADS_ID + '/' + ADS_LABELS[key] });
+});
+const savedConsent = readConsent();
+if (savedConsent === 'yes') loadAds();
+else if (!savedConsent) consentBox.hidden = false;
+
 const io = new IntersectionObserver((es) => {
   es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
 }, { threshold: 0.12 });
